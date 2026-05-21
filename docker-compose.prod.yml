@@ -7,22 +7,12 @@ services:
       - "8000"
     volumes:
       - portal-data:/data
-
-  caddy:
-    image: caddy:2-alpine
-    container_name: aw-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      - portal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.portal.rule=Host(`srv1614990.hstgr.cloud`)"
+      - "traefik.http.routers.portal.entrypoints=websecure"
+      - "traefik.http.routers.portal.tls.certresolver=letsencrypt"
+      - "traefik.http.services.portal.loadbalancer.server.port=8000"
 
 volumes:
   portal-data:
-  caddy-data:
-  caddy-config:
