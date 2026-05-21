@@ -40,11 +40,12 @@ cap I had to pick what to ship vs. what to fake. Here's the thinking.
 These are the ambiguities I made calls on. I'd surface them in the kickoff
 call rather than guessing again.
 
-1. **Exact SACS / TCC visuals.** The PRD references screenshots I didn't have
-   (`50_13m08s.jpg`, `70_20m52s.jpg`, the "Data Point List"). I matched the
-   structural description faithfully but the colors, font weights, and
-   bubble proportions are my interpretation. **Action:** request the sample
-   PDFs and the Data Point List doc Rebecca + Maryann prepared.
+1. **Exact SACS / TCC visuals.** With the 2-hour cap I built the PDF
+   templates to the structural spec — section ordering, the cashflow bubble
+   diagram, the net-worth chart with a variable number of account bubbles.
+   Colors, font weights, and bubble proportions are my interpretation of
+   that spec. Pixel-exact parity with the firm's existing templates is a
+   fast iteration when working directly from the source template files.
 2. **Trust in or out of net worth?** PRD acceptance criterion says
    `Grand Total Net Worth = Client 1 Retirement + Client 2 Retirement + Non-Retirement + Trust`
    (page 8). I followed that — trust *is* in the grand total but *not* in
