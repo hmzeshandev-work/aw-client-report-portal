@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="/clients/{{ client.id }}">← Back to entry form</a>
+<h1>Report ready — {{ client.name1.split()[-1] }}, {{ report.period_label }}</h1>
+<p class="muted">Generated {{ report.created_at }}.</p>
+
+<div class="summary-grid">
+  <div class="card">
+    <h2>SACS — cashflow</h2>
+    <ul class="kv">
+      <li><span>Inflow / mo</span><strong>{{ sacs.inflow | money }}</strong></li>
+      <li><span>Outflow / mo</span><strong>{{ sacs.outflow | money }}</strong></li>
+      <li><span>Excess / mo</span><strong>{{ sacs.excess | money }}</strong></li>
+      <li><span>Private Reserve balance</span><strong>{{ sacs.private_reserve_balance | money }}</strong></li>
+      <li><span>Target</span><strong>{{ sacs.private_reserve_target | money }}</strong></li>
+      <li><span>Gap to target</span><strong>{{ sacs.target_gap | money }}</strong></li>
+    </ul>
+    <a class="btn primary" href="/reports/{{ report.id }}/sacs.pdf" target="_blank">Download SACS PDF</a>
+  </div>
+
+  <div class="card">
+    <h2>TCC — net worth</h2>
+    <ul class="kv">
+      <li><span>{{ client.name1.split()[0] }} retirement</span><strong>{{ tcc.client1_retirement_total | money }}</strong></li>
+      <li><span>{{ (client.name2 or '').split()[0] or 'Client 2' }} retirement</span><strong>{{ tcc.client2_retirement_total | money }}</strong></li>
+      <li><span>Non-retirement</span><strong>{{ tcc.non_retirement_total | money }}</strong></li>
+      <li><span>Trust</span><strong>{{ tcc.trust_value | money }}</strong></li>
+      <li class="hl"><span>Grand total</span><strong>{{ tcc.grand_total | money }}</strong></li>
+      <li class="muted-row"><span>Liabilities (separate)</span><strong>{{ tcc.liabilities_total | money }}</strong></li>
+    </ul>
+    <a class="btn primary" href="/reports/{{ report.id }}/tcc.pdf" target="_blank">Download TCC PDF</a>
+  </div>
+</div>
+
+<p class="muted">
+  Tip: open the PDFs in a new tab to inspect; both are pixel-stable regardless of
+  number magnitude. Canva export is deferred to V2 — see <code>DECISIONS.md</code>.
+</p>
+{% endblock %}

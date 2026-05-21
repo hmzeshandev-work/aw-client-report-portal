@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>SACS — {{ client.name1.split()[-1] }} — {{ report.period_label }}</title>
+</head>
+<body class="pdf sacs">
+
+<!-- ============ PAGE 1: CASHFLOW DIAGRAM ============ -->
+<section class="page">
+  <header class="rpt-head">
+    <div>
+      <div class="firm">Windbrook Solutions</div>
+      <h1>Simple Automated Cash Flow</h1>
+    </div>
+    <div class="right">
+      <div class="client-name">{{ client.name1 }}{% if client.name2 %} &amp; {{ client.name2 }}{% endif %}</div>
+      <div class="period">{{ report.period_label }}</div>
+    </div>
+  </header>
+
+  <svg class="cashflow" viewBox="0 0 720 520" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+      </marker>
+      <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#0ea5e9"/>
+      </marker>
+      {% raw %}<style>
+        /* inlined here so WeasyPrint applies it to SVG text. {% raw %} keeps Jinja off the CSS braces. */
+        text.bubble-label  { fill: #ffffff; font-size: 16pt; font-weight: 700; text-anchor: middle; font-family: Helvetica, Arial, sans-serif; }
+        text.bubble-amount { fill: #ffffff; font-size: 26pt; font-weight: 800; text-anchor: middle; font-family: Helvetica, Arial, sans-serif; }
+      </style>{% endraw %}
+    </defs>
+
+    <!-- INFLOW bubble -->
+    <circle cx="140" cy="150" r="120" fill="#16a34a" />
+    <text x="140" y="138" class="bubble-label" fill="#ffffff">Inflow</text>
+    <text x="140" y="182" class="bubble-amount" fill="#ffffff">{{ money(sacs.inflow) }}</text>
+
+    <!-- OUTFLOW bubble -->
+    <circle cx="430" cy="150" r="120" fill="#dc2626" />
+    <text x="430" y="138" class="bubble-label" fill="#ffffff">Outflow</text>
+    <text x="430" y="182" class="bubble-amount" fill="#ffffff">{{ money(sacs.outflow) }}</text>
+
+    <!-- PRIVATE RESERVE bubble -->
+    <circle cx="570" cy="390" r="125" fill="#1e3a8a" />
+    <text x="570" y="378" class="bubble-label" fill="#ffffff">Private Reserve</text>
+    <text x="570" y="422" class="bubble-amount" fill="#ffffff">{{ money(sacs.excess) }}</text>
+
+    <!-- arrow: inflow → outflow (red, money out) -->
+    <line x1="265" y1="150" x2="305" y2="150" stroke="#dc2626" stroke-width="5" marker-end="url(#arr-red)"/>
+
+    <!-- red X showing outflow leaves the system -->
+    <line x1="430" y1="275" x2="430" y2="305" stroke="#dc2626" stroke-width="5"/>
+    <g transform="translate(430,328)" stroke="#dc2626" stroke-width="5" fill="none" stroke-linecap="round">
+      <line x1="-14" y1="-14" x2="14" y2="14"/>
+      <line x1="14" y1="-14" x2="-14" y2="14"/>
+    </g>
+
+    <!-- arrow: excess from inflow → private reserve (blue curve) -->
+    <path d="M 220 255 Q 320 460 445 400" fill="none" stroke="#0ea5e9" stroke-width="5" marker-end="url(#arr-blue)"/>
+  </svg>
+
+  <table class="legend">
+    <tr>
+      <td><span class="dot g"></span>Take-home pay deposited each month</td>
+      <td>{{ money(sacs.inflow) }}</td>
+    </tr>
+    <tr>
+      <td><span class="dot r"></span>Agreed monthly expense budget (transferred out)</td>
+      <td>{{ money(sacs.outflow) }}</td>
+    </tr>
+    <tr class="strong">
+      <td><span class="dot b"></span>Excess to Private Reserve</td>
+      <td>{{ money(sacs.excess) }}</td>
+    </tr>
+  </table>
+
+  <footer class="rpt-foot">
+    Prepared by Windbrook Solutions · confidential — for client use only · page 1 of 2
+  </footer>
+</section>
+
+<!-- ============ PAGE 2: RESERVE TARGETS ============ -->
+<section class="page">
+  <header class="rpt-head">
+    <div>
+      <div class="firm">Windbrook Solutions</div>
+      <h1>Private Reserve — current vs. target</h1>
+    </div>
+    <div class="right">
+      <div class="client-name">{{ client.name1 }}{% if client.name2 %} &amp; {{ client.name2 }}{% endif %}</div>
+      <div class="period">{{ report.period_label }}</div>
+    </div>
+  </header>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">Private Reserve balance</div>
+      <div class="stat-value">{{ money(sacs.private_reserve_balance) }}</div>
+      <div class="stat-sub">High-yield savings (current)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Investment cash (Schwab)</div>
+      <div class="stat-value">{{ money(sacs.schwab_cash_balance) }}</div>
+      <div class="stat-sub">Available cash, brokerage</div>
+    </div>
+    <div class="stat brand">
+      <div class="stat-label">Target reserve</div>
+      <div class="stat-value">{{ money(sacs.private_reserve_target) }}</div>
+      <div class="stat-sub">6 mo. of expenses + insurance deductibles</div>
+    </div>
+  </div>
+
+  <div class="gap-bar">
+    <div class="gap-label">
+      <span>Gap to target</span>
+      <strong>{{ money(sacs.target_gap) }}</strong>
+    </div>
+    {% set pct = (sacs.private_reserve_balance / sacs.private_reserve_target * 100) if sacs.private_reserve_target > 0 else 0 %}
+    {% if pct > 100 %}{% set pct = 100 %}{% endif %}
+    <div class="bar"><div class="fill" style="width: {{ pct }}%"></div></div>
+    <div class="bar-cap">
+      <span>{{ money(sacs.private_reserve_balance) }}</span>
+      <span>{{ money(sacs.private_reserve_target) }}</span>
+    </div>
+  </div>
+
+  <footer class="rpt-foot">
+    Prepared by Windbrook Solutions · confidential — for client use only · page 2 of 2
+  </footer>
+</section>
+
+</body></html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>TCC — {{ client.name1.split()[-1] }} — {{ report.period_label }}</title>
+</head>
+<body class="pdf tcc">
+
+<section class="page">
+  <header class="rpt-head">
+    <div>
+      <div class="firm">Windbrook Solutions</div>
+      <h1>Total Client Chart — net worth</h1>
+    </div>
+    <div class="right">
+      <div class="client-name">{{ client.name1 }}{% if client.name2 %} &amp; {{ client.name2 }}{% endif %}</div>
+      <div class="period">{{ report.period_label }}</div>
+    </div>
+  </header>
+
+  <!-- Client info bubbles -->
+  <div class="client-row">
+    <div class="client-info">
+      <div class="ci-name">{{ client.name1 }}</div>
+      <div class="ci-meta">DOB {{ client.dob1 }} · SSN ··{{ client.ssn4_1 or '----' }}</div>
+    </div>
+    {% if client.name2 %}
+    <div class="client-info">
+      <div class="ci-name">{{ client.name2 }}</div>
+      <div class="ci-meta">DOB {{ client.dob2 }} · SSN ··{{ client.ssn4_2 or '----' }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Retirement columns -->
+  <div class="ret-cols">
+    <div class="ret-col">
+      <div class="col-head">{{ client.name1.split()[0] }} — Retirement</div>
+      {% for a in tcc.client1_retirement %}
+        <div class="acct">
+          <div class="acct-name">{{ a.name }}</div>
+          <div class="acct-last4">··{{ a.last4 or '----' }}</div>
+          <div class="acct-bal">{{ money(a.balance) }}</div>
+        </div>
+      {% endfor %}
+      {% if not tcc.client1_retirement %}<div class="acct empty">no retirement accounts</div>{% endif %}
+      <div class="col-total"><span>Subtotal</span><strong>{{ money(tcc.client1_retirement_total) }}</strong></div>
+    </div>
+
+    <div class="ret-col">
+      <div class="col-head">{{ (client.name2 or '').split()[0] or 'Client 2' }} — Retirement</div>
+      {% for a in tcc.client2_retirement %}
+        <div class="acct">
+          <div class="acct-name">{{ a.name }}</div>
+          <div class="acct-last4">··{{ a.last4 or '----' }}</div>
+          <div class="acct-bal">{{ money(a.balance) }}</div>
+        </div>
+      {% endfor %}
+      {% if not tcc.client2_retirement %}<div class="acct empty">no retirement accounts</div>{% endif %}
+      <div class="col-total"><span>Subtotal</span><strong>{{ money(tcc.client2_retirement_total) }}</strong></div>
+    </div>
+  </div>
+
+  <!-- Non-retirement row -->
+  <div class="section-head">Non-Retirement (joint)</div>
+  <div class="nonret-row">
+    {% for a in tcc.non_retirement %}
+      <div class="acct flat">
+        <div class="acct-name">{{ a.name }}</div>
+        <div class="acct-last4">··{{ a.last4 or '----' }}</div>
+        <div class="acct-bal">{{ money(a.balance) }}</div>
+      </div>
+    {% endfor %}
+    {% if not tcc.non_retirement %}<div class="acct empty">no non-retirement accounts</div>{% endif %}
+  </div>
+  <div class="col-total wide"><span>Non-Retirement total <em>(excludes trust)</em></span><strong>{{ money(tcc.non_retirement_total) }}</strong></div>
+
+  <!-- Trust -->
+  <div class="trust">
+    <div class="trust-label">Trust — primary residence</div>
+    <div class="trust-addr">{{ client.trust_address or '—' }}</div>
+    <div class="trust-val">{{ money(tcc.trust_value) }}</div>
+  </div>
+
+  <!-- Grand total -->
+  <div class="grand-total">
+    <span>Grand Total Net Worth</span>
+    <strong>{{ money(tcc.grand_total) }}</strong>
+  </div>
+
+  <!-- Liabilities — shown separately, NOT subtracted -->
+  <div class="section-head muted">Liabilities <span class="note">(shown separately, not subtracted from net worth)</span></div>
+  <table class="liab">
+    <thead><tr><th>Type</th><th>Acct.</th><th class="right">APR</th><th class="right">Balance</th></tr></thead>
+    <tbody>
+      {% for a in tcc.liabilities %}
+      <tr>
+        <td>{{ a.name }}</td>
+        <td>··{{ a.last4 or '----' }}</td>
+        <td class="right">{{ "%.3f"|format(a.interest_rate or 0) }}%</td>
+        <td class="right">{{ money(a.balance) }}</td>
+      </tr>
+      {% endfor %}
+      {% if not tcc.liabilities %}
+      <tr><td colspan="4" class="muted">No liabilities recorded.</td></tr>
+      {% endif %}
+    </tbody>
+    <tfoot><tr><td colspan="3" class="right strong">Liabilities total</td><td class="right strong">{{ money(tcc.liabilities_total) }}</td></tr></tfoot>
+  </table>
+
+  <footer class="rpt-foot">
+    Prepared by Windbrook Solutions · confidential — for client use only
+  </footer>
+</section>
+
+</body></html>

@@ -1,0 +1,12 @@
+services:
+  portal:
+    build: .
+    container_name: aw-portal
+    ports:
+      - "8000:8000"
+    volumes:
+      # named volume — keeps SQLite off OneDrive (which doesn't play well with SQLite locking)
+      - portal-data:/data
+
+volumes:
+  portal-data:

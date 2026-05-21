@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Clients</h1>
+<p class="muted">Pick a client to prepare their quarterly report.</p>
+
+<table class="clients">
+  <thead>
+    <tr><th>Client</th><th>Spouse</th><th>Last report</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for c in clients %}
+    <tr>
+      <td><strong>{{ c.name1 }}</strong></td>
+      <td>{{ c.name2 or "—" }}</td>
+      <td>{{ c.last_report_at or "No reports yet" }}</td>
+      <td class="right"><a class="btn" href="/clients/{{ c.id }}">Generate report →</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="back" href="/">← All clients</a>
+<h1>{{ client.name1 }}{% if client.name2 %} &amp; {{ client.name2 }}{% endif %}</h1>
+<p class="muted">
+  Enter current balances for <strong>{{ period }}</strong>. Static fields pull
+  from the client profile. Totals update as you type.
+</p>
+
+<form method="post" action="/clients/{{ client.id }}/report" id="rpt">
+  <input type="hidden" name="period" value="{{ period }}">
+
+  <section class="card">
+    <h2>SACS — cashflow</h2>
+    <div class="grid-2">
+      <div>
+        <label>Monthly inflow (after-tax salary)</label>
+        <input value="{{ client.monthly_inflow | money }}" disabled>
+      </div>
+      <div>
+        <label>Monthly outflow (agreed budget)</label>
+        <input value="{{ client.monthly_outflow | money }}" disabled>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Private Reserve balance <span class="hint">last: {{ last.get('private_reserve', 0) | money }}</span></label>
+        <input type="number" step="0.01" name="private_reserve"
+               value="{{ last.get('private_reserve', '') }}" data-money>
+      </div>
+      <div>
+        <label>Schwab cash balance <span class="hint">last: {{ last.get('schwab_cash', 0) | money }}</span></label>
+        <input type="number" step="0.01" name="schwab_cash"
+               value="{{ last.get('schwab_cash', '') }}" data-money>
+      </div>
+    </div>
+
+    <div class="totals">
+      <div><span>Excess to reserve</span><strong id="sacs-excess">—</strong></div>
+      <div><span>Target (6 × outflow + deductibles)</span><strong id="sacs-target">—</strong></div>
+      <div><span>Gap to target</span><strong id="sacs-gap">—</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>TCC — net worth</h2>
+
+    {% set c1 = accounts | selectattr('category','equalto','retirement') | selectattr('owner','equalto','client1') | list %}
+    {% set c2 = accounts | selectattr('category','equalto','retirement') | selectattr('owner','equalto','client2') | list %}
+    {% set nr = accounts | selectattr('category','equalto','non_retirement') | list %}
+    {% set lb = accounts | selectattr('category','equalto','liability') | list %}
+
+    <div class="grid-2">
+      <div>
+        <h3>{{ client.name1.split()[0] }} — retirement</h3>
+        {% for a in c1 %}
+          <label>{{ a.name }} <span class="hint">·{{ a.last4 }} · last: {{ last.get(a.id|string, 0) | money }}</span></label>
+          <input type="number" step="0.01" name="acct_{{ a.id }}" data-tcc="c1ret"
+                 value="{{ last.get(a.id|string, '') }}">
+        {% endfor %}
+        <div class="subtotal"><span>{{ client.name1.split()[0] }} retirement total</span>
+          <strong id="tcc-c1ret">—</strong></div>
+      </div>
+      <div>
+        <h3>{{ (client.name2 or '').split()[0] or 'Client 2' }} — retirement</h3>
+        {% for a in c2 %}
+          <label>{{ a.name }} <span class="hint">·{{ a.last4 }} · last: {{ last.get(a.id|string, 0) | money }}</span></label>
+          <input type="number" step="0.01" name="acct_{{ a.id }}" data-tcc="c2ret"
+                 value="{{ last.get(a.id|string, '') }}">
+        {% endfor %}
+        <div class="subtotal"><span>{{ (client.name2 or '').split()[0] or 'Client 2' }} retirement total</span>
+          <strong id="tcc-c2ret">—</strong></div>
+      </div>
+    </div>
+
+    <h3>Non-retirement (joint)</h3>
+    {% for a in nr %}
+      <label>{{ a.name }} <span class="hint">·{{ a.last4 }} · last: {{ last.get(a.id|string, 0) | money }}</span></label>
+      <input type="number" step="0.01" name="acct_{{ a.id }}" data-tcc="nonret"
+             value="{{ last.get(a.id|string, '') }}">
+    {% endfor %}
+    <div class="subtotal"><span>Non-retirement total (excludes trust)</span>
+      <strong id="tcc-nonret">—</strong></div>
+
+    <h3>Trust</h3>
+    <label>{{ client.trust_address or 'Primary residence' }} — Zillow Zestimate
+      <span class="hint">last: {{ last.get('trust_value', 0) | money }}</span></label>
+    <input type="number" step="0.01" name="trust_value" data-tcc="trust"
+           value="{{ last.get('trust_value', '') }}">
+
+    <h3>Liabilities <span class="hint">(displayed separately — not subtracted from net worth)</span></h3>
+    {% for a in lb %}
+      <label>{{ a.name }} <span class="hint">·{{ a.last4 }} · {{ a.interest_rate }}% APR · last: {{ last.get(a.id|string, 0) | money }}</span></label>
+      <input type="number" step="0.01" name="acct_{{ a.id }}" data-tcc="liab"
+             value="{{ last.get(a.id|string, '') }}">
+    {% endfor %}
+    <div class="subtotal"><span>Liabilities total</span><strong id="tcc-liab">—</strong></div>
+
+    <div class="grand">
+      <span>Grand Total Net Worth</span>
+      <strong id="tcc-grand">—</strong>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button type="submit" class="btn primary">Save &amp; generate PDFs</button>
+  </div>
+</form>
+
+<script>
+  // Live math. Pure vanilla — no framework needed for 6 clients.
+  const money = (n) => {
+    const v = Math.round(n || 0);
+    const sign = v < 0 ? "-" : "";
+    return sign + "$" + Math.abs(v).toLocaleString();
+  };
+  const num = (el) => parseFloat((el.value || "0").toString().replace(/[$,]/g,'')) || 0;
+  const inflow  = {{ client.monthly_inflow }};
+  const outflow = {{ client.monthly_outflow }};
+  const deductibles = {{ client.insurance_deductibles }};
+
+  function sumByTcc(tag) {
+    let s = 0;
+    document.querySelectorAll(`[data-tcc="${tag}"]`).forEach(el => s += num(el));
+    return s;
+  }
+  function recalc() {
+    // SACS
+    const excess = inflow - outflow;
+    const target = 6 * outflow + deductibles;
+    const pr = num(document.querySelector('[name="private_reserve"]'));
+    document.getElementById("sacs-excess").textContent = money(excess);
+    document.getElementById("sacs-target").textContent = money(target);
+    document.getElementById("sacs-gap").textContent = money(target - pr);
+
+    // TCC
+    const c1 = sumByTcc("c1ret"), c2 = sumByTcc("c2ret");
+    const nr = sumByTcc("nonret"), liab = sumByTcc("liab");
+    const trust = num(document.querySelector('[name="trust_value"]'));
+    document.getElementById("tcc-c1ret").textContent = money(c1);
+    document.getElementById("tcc-c2ret").textContent = money(c2);
+    document.getElementById("tcc-nonret").textContent = money(nr);
+    document.getElementById("tcc-liab").textContent = money(liab);
+    document.getElementById("tcc-grand").textContent = money(c1 + c2 + nr + trust);
+  }
+  document.getElementById("rpt").addEventListener("input", recalc);
+  recalc();
+</script>
+{% endblock %}

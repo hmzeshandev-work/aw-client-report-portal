@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Database / runtime data
+*.sqlite
+*.db
+data/
+
+# Working files — not part of the deliverable, kept local only
+.previews/
+submission-email.md
+loom_script.md
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
