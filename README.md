@@ -24,7 +24,24 @@ uvicorn main:app --reload # http://localhost:8000
 
 WeasyPrint needs `libpango`/`libcairo` on the host. On Debian/Ubuntu:
 `sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0`. On macOS:
-`brew install pango`. On Railway, the buildpack handles it.
+`brew install pango`. The Dockerfile installs them, so Docker needs no setup.
+
+### Docker
+
+```bash
+docker compose up --build   # http://localhost:8000
+```
+
+## Deploy
+
+The Dockerfile is the deploy unit. On Railway (the stack default in the PRD):
+New Project → Deploy from GitHub repo → pick this repo. Railway builds the
+Dockerfile and injects a `PORT` env var, which the container binds to
+automatically. Generate a domain under Settings → Networking and it's live.
+
+SQLite runs on the container's disk and `seed.py` re-seeds the demo client on
+every boot, so the app works with no extra config. Add a Volume mounted at
+`/data` if you want generated reports to survive redeploys (optional).
 
 ## What I built vs. what I cut
 

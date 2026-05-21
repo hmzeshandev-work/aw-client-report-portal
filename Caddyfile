@@ -1,0 +1,3 @@
+srv1614990.hstgr.cloud {
+	reverse_proxy portal:8000
+}

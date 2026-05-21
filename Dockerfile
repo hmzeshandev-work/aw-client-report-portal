@@ -20,5 +20,6 @@ COPY . .
 ENV PORTAL_DB=/data/portal.db
 EXPOSE 8000
 
-# Seed on first boot (idempotent), then start the server
-CMD ["sh", "-c", "python seed.py && uvicorn main:app --host 0.0.0.0 --port 8000"]
+# Seed on first boot (idempotent), then start the server.
+# Bind to $PORT when the host provides one (Railway, Render); fall back to 8000 locally.
+CMD ["sh", "-c", "python seed.py && uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

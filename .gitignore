@@ -12,8 +12,9 @@ data/
 
 # Working files — not part of the deliverable, kept local only
 .previews/
-submission-email.md
+submission-email.*
 loom_script.md
+deploy-prompt.*
 
 # OS / editors
 .DS_Store

@@ -2,7 +2,9 @@ services:
   portal:
     build: .
     container_name: aw-portal
+    restart: unless-stopped
     ports:
+      # host:container — change host port to 80 on a VPS for a clean URL
       - "8000:8000"
     volumes:
       # named volume — keeps SQLite off OneDrive (which doesn't play well with SQLite locking)
